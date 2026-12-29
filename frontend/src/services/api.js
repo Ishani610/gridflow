@@ -1,4 +1,5 @@
-const BASE = (import.meta.env.VITE_API_URL || 'http://localhost:4000/api').replace(/\/$/, '');
+// The local address is only a fallback for `npm run dev`, so a production build never points at a visitor's own computer.
+const BASE = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:4000/api' : '/api')).replace(/\/$/, '');
 const TOKEN_KEY = 'gridflow.token';
 // A sleeping free-tier server can take about a minute to answer its first request.
 const TIMEOUT = 90_000;

@@ -1,11 +1,129 @@
 # GridFlow
 
-A power outage and complaint management system. Consumers report electrical problems and follow them to repair.
+**A power outage and complaint management system.** Consumers report electrical problems and follow them to repair.
 Administrators review complaints, assign maintenance teams and see where the network is struggling.
 
-- **frontend/** React, Vite, React Router, Recharts. Deploys to Vercel.
-- **backend/** Express REST API with JWT sign-in and bcrypt. Deploys to Render.
-- **backend/database/** MySQL schema and setup scripts. Runs on MySQL 8 and TiDB.
+**Live site: https://gridflow-drab.vercel.app**
+
+The API runs on a free plan and sleeps when nobody is using it, so the first sign-in or report can take up to a minute.
+
+![GridFlow landing page: "Powering every connection" over a blue street scene](docs/screenshots/hero.webp)
+
+## Contents
+
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Technology](#technology)
+- [Architecture](#architecture)
+- [Run it locally](#run-it-locally)
+- [Deploy it](#deploy-it)
+- [Free plan limits](#free-plan-limits)
+- [How it works](#how-it-works)
+
+## Features
+
+**Consumers can**
+
+- Register, sign in and keep their profile up to date
+- Report an outage, voltage fluctuation, transformer fault, damaged equipment or another electrical issue
+- Get a complaint ID, such as `GF-7K2M9QXA`, and use it to track progress
+- See the assigned team and every status change, with notes from the administrator
+- Browse and filter their own complaints, and nobody else's
+
+**Administrators can**
+
+- See totals, waiting complaints and a 30-day trend on one page
+- Search complaints by ID, area, category, status and date
+- Assign maintenance teams and move complaints through each status
+- Add, edit and delete teams
+- Read messages sent through the contact form
+- Compare areas, categories and repair times in charts calculated from the stored complaints
+
+Every page adapts to phones, tablets and desktops.
+
+## Screenshots
+
+The consumer and administrator screenshots use made-up sample records.
+
+### Landing page
+
+<details>
+<summary>See the full landing page</summary>
+
+![The full landing page, from the hero photograph to the footer](docs/screenshots/landing.webp)
+
+</details>
+
+### Consumer portal
+
+| Dashboard | Report a problem |
+| --- | --- |
+| ![Consumer dashboard with complaint totals and the latest complaints](docs/screenshots/consumer-dashboard.webp) | ![Form for reporting an electrical problem](docs/screenshots/consumer-report.webp) |
+
+**Tracking a complaint**
+
+![A resolved complaint with its details and a timeline of every status](docs/screenshots/consumer-tracking.webp)
+
+### Administrator area
+
+**Overview**
+
+![Administrator overview with totals, waiting complaints and complaints per day](docs/screenshots/admin-overview.webp)
+
+| All complaints | One complaint |
+| --- | --- |
+| ![Complaint list with search filters](docs/screenshots/admin-complaints.webp) | ![Complaint page with team assignment and status forms](docs/screenshots/admin-complaint.webp) |
+
+**Maintenance teams**
+
+![List of maintenance teams with their open complaints](docs/screenshots/admin-teams.webp)
+
+**Analytics**
+
+![Charts of complaints and repair times by area, category and status](docs/screenshots/admin-analytics.webp)
+
+### On a phone
+
+| Landing page | Tracking | Administrator |
+| --- | --- | --- |
+| ![Landing page on a phone](docs/screenshots/landing-phone.webp) | ![Complaint tracking on a phone](docs/screenshots/consumer-phone.webp) | ![Administrator overview on a phone](docs/screenshots/admin-phone.webp) |
+
+## Technology
+
+| Part | Built with | Hosted on |
+| --- | --- | --- |
+| Site (`frontend/`) | React 19, Vite 8, React Router 7, Recharts 3, plain CSS | Vercel |
+| API (`backend/`) | Node.js, Express 5, Zod, JSON Web Tokens, bcrypt | Render |
+| Database (`backend/database/`) | MySQL 8 or TiDB, through `mysql2` | TiDB Cloud |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B[Visitor's browser] -->|loads the site| V[React site on Vercel]
+  B -->|HTTPS requests to /api| R[Express API on Render]
+  R -->|SQL over TLS| T[(TiDB Cloud)]
+```
+
+```text
+gridflow/
+├── backend/
+│   ├── database/        schema, setup, administrator and sample data scripts
+│   ├── src/
+│   │   ├── config/      environment, database pool and shared constants
+│   │   ├── controllers/ request handlers
+│   │   ├── middleware/  sign-in checks, validation, rate limits and errors
+│   │   ├── models/      SQL queries
+│   │   ├── routes/      API paths
+│   │   ├── services/    complaint, sign-in and analytics rules
+│   │   └── utils/       validation schemas and error helpers
+│   └── test/            API tests
+├── frontend/
+│   ├── src/             pages, components, layouts, hooks, styles and images
+│   └── vercel.json      routing and security headers
+├── docs/screenshots/    images in this README
+└── render.yaml          Render settings for the API
+```
 
 ## Run it locally
 
@@ -134,6 +252,19 @@ The landing page wakes the API as soon as it opens, and the app explains the wai
 
 ## How it works
 
+### Database
+
+```mermaid
+erDiagram
+  users ||--o{ complaints : submits
+  complaints ||--o{ complaint_assignments : has
+  maintenance_teams ||--o{ complaint_assignments : receives
+  complaints ||--o{ status_history : records
+```
+
+A sixth table, `contact_messages`, holds messages from the contact form. The full definition is in
+[`schema.sql`](backend/database/schema.sql).
+
 ### Complaint statuses
 
 | From | An administrator can move it to |
@@ -174,5 +305,7 @@ All paths start with `/api`. Consumer and administrator routes need an `Authoriz
 - The Instagram and Pinterest links open those sites' home pages until you add your own in `frontend/src/utils/social.js`.
 - `TRUST_PROXY=3` for Render comes from a community report, not Render's documentation. If rate limits seem to apply to
   everyone at once, adjust it.
+
+## Credits
 
 Photograph and font credits are in [CREDITS.md](CREDITS.md).
